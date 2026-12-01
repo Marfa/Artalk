@@ -1,5 +1,6 @@
 import EditorPlugin from './_plug'
 import type PlugKit from './_kit'
+import { normalizeURL } from '@/lib/utils'
 
 export default class HeaderLink extends EditorPlugin {
   constructor(kit: PlugKit) {
@@ -20,11 +21,10 @@ export default class HeaderLink extends EditorPlugin {
   }
 
   private onLinkInputChange() {
-    // auto and force add protocol prefix for user input link
-    const link = this.kit.useUI().$link.value.trim()
-    if (!!link && !/^(http|https):\/\//.test(link)) {
-      this.kit.useUI().$link.value = `https://${link}`
-      this.kit.useUser().update({ link: this.kit.useUI().$link.value })
+    const link = normalizeURL(this.kit.useUI().$link.value)
+    if (link !== this.kit.useUI().$link.value) {
+      this.kit.useUI().$link.value = link
+      this.kit.useUser().update({ link })
     }
   }
 }

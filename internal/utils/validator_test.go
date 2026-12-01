@@ -40,3 +40,27 @@ func TestValidateURL(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeURL(t *testing.T) {
+	testCases := []struct {
+		in     string
+		out    string
+		ok     bool
+	}{
+		{"", "", true},
+		{"  ", "", true},
+		{"https://example.com", "https://example.com", true},
+		{"example.com", "https://example.com", true},
+		{"www.example.com/path", "https://www.example.com/path", true},
+		{"ftp://example.com", "ftp://example.com", false},
+		{"javascript:alert(1)", "https://javascript:alert(1)", false},
+		{"http://", "http://", false},
+	}
+
+	for _, tc := range testCases {
+		out, ok := NormalizeURL(tc.in)
+		if ok != tc.ok || out != tc.out {
+			t.Errorf("NormalizeURL(%q) = (%q, %v), want (%q, %v)", tc.in, out, ok, tc.out, tc.ok)
+		}
+	}
+}

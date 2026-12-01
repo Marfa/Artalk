@@ -1,6 +1,6 @@
 import type PlugKit from './_kit'
 import type { CommentData } from '@/types'
-import { getCorrectUserAgent } from '@/lib/utils'
+import { getCorrectUserAgent, normalizeURL } from '@/lib/utils'
 
 export default class SubmitAddPreset {
   constructor(private kit: PlugKit) {}
@@ -22,7 +22,13 @@ export default class SubmitAddPreset {
   }
 
   async getSubmitAddParams() {
-    const { name, email, link, token } = this.kit.useUser().getData()
+    const { name, email, token } = this.kit.useUser().getData()
+    // Prefer the live input: protocol prefix on `change` alone misses autofill/submit-without-blur.
+    const link = normalizeURL(this.kit.useUI().$link.value || this.kit.useUser().getData().link || '')
+    if (link !== this.kit.useUser().getData().link) {
+      this.kit.useUI().$link.value = link
+      this.kit.useUser().update({ link })
+    }
     const conf = this.kit.useConf()
     const params = {
       content: this.kit.useEditor().getContentFinal(),

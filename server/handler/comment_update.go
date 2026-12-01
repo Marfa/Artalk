@@ -72,8 +72,10 @@ func CommentUpdate(app *core.App, router fiber.Router) {
 		if p.Email != "" && !utils.ValidateEmail(p.Email) {
 			return common.RespError(c, 400, i18n.T("Invalid {{name}}", Map{"name": i18n.T("Email")}))
 		}
-		if p.Link != "" && !utils.ValidateURL(p.Link) {
+		if normalized, ok := utils.NormalizeURL(p.Link); !ok {
 			return common.RespError(c, 400, i18n.T("Invalid {{name}}", Map{"name": i18n.T("Link")}))
+		} else {
+			p.Link = normalized
 		}
 
 		// content

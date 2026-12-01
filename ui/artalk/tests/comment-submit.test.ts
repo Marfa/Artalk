@@ -21,6 +21,7 @@ function initialize(content = 'Reply') {
     useApi: () => state.ctx.getApi(),
     useConf: () => state.ctx.getConf(),
     useUser: () => state.ctx.getUser(),
+    useUI: () => ({ $link: { value: state.ctx.getUser().getData().link } }),
     useEditor: () => ({ getContentFinal: () => content }),
   } as unknown as PlugKit
   const fetch = vi.fn<typeof globalThis.fetch>(

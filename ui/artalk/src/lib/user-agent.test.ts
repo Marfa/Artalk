@@ -62,8 +62,10 @@ describe('User-Agent client hints', () => {
     mockNavigator({ platform: 'Windows', getHighEntropyValues: vi.fn().mockResolvedValue({}) })
     const comment = { id: 1, content: 'Hello' }
     const createComment = vi.fn().mockResolvedValue({ data: comment })
+    const user = { name: 'Test', email: 'test@example.com', link: '', token: '' }
     const kit = {
-      useUser: () => ({ getData: () => ({ name: 'Test', email: 'test@example.com', link: '' }) }),
+      useUser: () => ({ getData: () => user, update: (p: Partial<typeof user>) => Object.assign(user, p) }),
+      useUI: () => ({ $link: { value: user.link } }),
       useConf: () => ({ pageKey: '/', pageTitle: 'Test page', site: 'Test site' }),
       useEditor: () => ({ getContentFinal: () => 'Hello' }),
       useApi: () => ({ comments: { createComment } }),

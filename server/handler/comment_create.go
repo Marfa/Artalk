@@ -55,8 +55,10 @@ func CommentCreate(app *core.App, router fiber.Router) {
 		if !utils.ValidateEmail(p.Email) {
 			return common.RespError(c, 400, i18n.T("Invalid {{name}}", Map{"name": i18n.T("Email")}))
 		}
-		if p.Link != "" && !utils.ValidateURL(p.Link) {
+		if normalized, ok := utils.NormalizeURL(p.Link); !ok {
 			return common.RespError(c, 400, i18n.T("Invalid {{name}}", Map{"name": i18n.T("Link")}))
+		} else {
+			p.Link = normalized
 		}
 
 		// Skip ban check for authenticated admins (they must still be able to post).

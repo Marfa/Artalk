@@ -32,6 +32,7 @@ func TestCommentValidationDoesNotWrite(t *testing.T) {
 	}{
 		{"invalid email", func(p *handler.ParamsCommentCreate) { p.Email = "invalid" }, 400},
 		{"invalid link", func(p *handler.ParamsCommentCreate) { p.Link = "javascript:alert(1)" }, 400},
+		{"bare host link", func(p *handler.ParamsCommentCreate) { p.Link = "example.com" }, 200},
 		{"missing content", func(p *handler.ParamsCommentCreate) { p.Content = "" }, 400},
 		{"missing site", func(p *handler.ParamsCommentCreate) { p.SiteName = "Unknown" }, 404},
 		{"pending parent", func(p *handler.ParamsCommentCreate) { p.Rid = pending.ID }, 400},
@@ -49,7 +50,7 @@ func TestCommentValidationDoesNotWrite(t *testing.T) {
 		status int
 	}{
 		{"invalid email", func(p *handler.ParamsCommentUpdate) { p.Email = "invalid" }, 400},
-		{"invalid link", func(p *handler.ParamsCommentUpdate) { p.Link = "invalid" }, 400},
+		{"invalid link", func(p *handler.ParamsCommentUpdate) { p.Link = "javascript:alert(1)" }, 400},
 		{"missing site", func(p *handler.ParamsCommentUpdate) { p.SiteName = "Unknown" }, 404},
 		{"missing content", func(p *handler.ParamsCommentUpdate) { p.Content = "" }, 400},
 	} {

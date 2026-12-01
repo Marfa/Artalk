@@ -193,6 +193,14 @@ export function isValidURL(urlRaw: string) {
   return url.protocol === 'http:' || url.protocol === 'https:'
 }
 
+/** Prefix https:// for bare hosts (same UX as HeaderLink / server NormalizeURL). */
+export function normalizeURL(urlRaw: string) {
+  const v = urlRaw.trim()
+  if (!v) return ''
+  if (isValidURL(v) || v.includes('://')) return v
+  return `https://${v}`
+}
+
 /** 获取基于 conf.server 的 URL */
 export function getURLBasedOnApi(opts: { base: string; path: string }) {
   return getURLBasedOn(opts.base, opts.path)

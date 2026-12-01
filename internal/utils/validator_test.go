@@ -31,6 +31,8 @@ func TestValidateURL(t *testing.T) {
 		{"invalid.url", false},
 		{"http://example.com/path?param=value", true},
 		{"ftp://example.com", false},
+		{"http://", false},
+		{"https://", false},
 	}
 
 	for _, tc := range testCases {

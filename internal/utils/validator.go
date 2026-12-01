@@ -23,6 +23,10 @@ func ValidateURL(v string) bool {
 	if u.Scheme != "https" && u.Scheme != "http" {
 		return false
 	}
+	// Reject scheme-only values like "http://" (ParseRequestURI accepts them).
+	if u.Host == "" {
+		return false
+	}
 	return true
 }
 

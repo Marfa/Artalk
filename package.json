@@ -58,7 +58,7 @@
     "postcss": "8.5.23",
     "prettier": "3.9.6",
     "sass": "1.101.3",
-    "terser": "5.49.0",
+    "terser": "5.51.3",
     "tsx": "^4.23.1",
     "typedoc": "^0.28.20",
     "typescript": "6.0.3",

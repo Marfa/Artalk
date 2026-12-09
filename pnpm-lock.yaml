@@ -23,7 +23,6 @@ overrides:
   fast-uri: 3.1.9
   seroval: 1.6.11
   minimatch@10: 10.2.5
-  cross-spawn: 7.1.1
   '@vue/server-renderer': 3.5.42
   vue: 3.5.42
   katex: 0.18.2

@@ -24,7 +24,9 @@ export default class SubmitAddPreset {
   async getSubmitAddParams() {
     const { name, email, token } = this.kit.useUser().getData()
     // Prefer the live input: protocol prefix on `change` alone misses autofill/submit-without-blur.
-    const link = normalizeURL(this.kit.useUI().$link.value || this.kit.useUser().getData().link || '')
+    const link = normalizeURL(
+      this.kit.useUI().$link.value || this.kit.useUser().getData().link || '',
+    )
     if (link !== this.kit.useUser().getData().link) {
       this.kit.useUI().$link.value = link
       this.kit.useUser().update({ link })

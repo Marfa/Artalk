@@ -90,7 +90,8 @@ const en = {
   skipVerify: 'Skip verification',
   publishWithoutAuth: 'Publish without sign-in',
   logoutConfirm: 'Are you sure to logout?',
-  accountMergeNotice: 'Your email has multiple accounts with different id.',
+  accountMergeNotice:
+    'Verify your email to add guest comments, notifications, and votes to your account.',
   accountMergeSelectOne: 'Please select one you want to merge all the data into it.',
   accountMergeConfirm: 'All data will be merged into one account, the id is {id}.',
   dismiss: 'Dismiss',

@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/artalkjs/artalk/v2/internal/auth"
 	"github.com/artalkjs/artalk/v2/internal/cache"
 	"github.com/artalkjs/artalk/v2/internal/config"
 	"github.com/artalkjs/artalk/v2/internal/core"
@@ -25,6 +26,7 @@ import (
 	"github.com/artalkjs/artalk/v2/server/handler"
 	"github.com/artalkjs/artalk/v2/server/middleware/limiter"
 	"github.com/gofiber/fiber/v2"
+	"github.com/markbates/goth"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -152,6 +154,40 @@ func TestDatabaseCompatibility(t *testing.T) {
 	require.NoError(t, database.Create(&owned).Error)
 	require.NoError(t, database.Create(&adminCopy).Error)
 
+	t.Run("guest comments honor the resolved database user", func(t *testing.T) {
+		const name = "Ádmin"
+		if d.FindUser(name, admin.Email).ID != admin.ID {
+			t.Skip("database distinguishes accented names")
+		}
+		r := fiber.New()
+		r.Use(limiter.ActionLimitMiddleware(app, limiter.ActionLimitConf{}))
+		handler.CommentCreate(app, r)
+		p := handler.ParamsCommentCreate{Name: name, Email: admin.Email, Content: "Comment", SiteName: site.Name, PageKey: "/admin-identity"}
+		flowRequest(t, r, "POST", "/comments", p, "", http.StatusForbidden)
+		require.True(t, d.FindPage(p.PageKey, site.Name).IsEmpty())
+	})
+	t.Run("anonymous comment write transaction", func(t *testing.T) {
+		r := fiber.New()
+		r.Use(limiter.ActionLimitMiddleware(app, limiter.ActionLimitConf{}))
+		handler.CommentCreate(app, r)
+		// Reach the guarded insert, then force rollback to avoid background jobs.
+		reachedInsert := false
+		require.NoError(t, database.Callback().Create().Before("gorm:create").Register("test:comment_transaction", func(tx *gorm.DB) {
+			if tx.Statement.Schema != nil && tx.Statement.Schema.Name == "Comment" {
+				reachedInsert = true
+				tx.AddError(errCompatibilityNotify)
+			}
+		}))
+		defer database.Callback().Create().Remove("test:comment_transaction")
+		flowRequest(t, r, http.MethodPost, "/comments", handler.ParamsCommentCreate{
+			Name: user.Name, Email: user.Email, Content: "Transaction test", PageKey: page.Key, SiteName: site.Name,
+		}, "", http.StatusInternalServerError)
+		require.True(t, reachedInsert)
+		var count int64
+		require.NoError(t, database.Model(&entity.Comment{}).Where("content = ?", "Transaction test").Count(&count).Error)
+		require.Zero(t, count)
+	})
+
 	t.Run("reply site matching follows database collation", func(t *testing.T) {
 		name := strings.ToLower(site.Name)
 		if d.FindSite(name).ID != site.ID {
@@ -170,6 +206,20 @@ func TestDatabaseCompatibility(t *testing.T) {
 			require.Equal(t, i18n.T("Cannot reply to this comment"), failure["msg"])
 		}
 		require.NoError(t, database.Model(&parentA).Update("site_name", site.Name).Error)
+	})
+
+	t.Run("social identities use exact provider subjects", func(t *testing.T) {
+		profile := auth.SocialUser{User: goth.User{Provider: "discord", Name: admin.Name, Email: admin.Email}, RemoteUID: "Reader"}
+		first, err := auth.RegisterSocialUser(d, profile)
+		require.NoError(t, err)
+		require.NotEqual(t, admin.ID, first.UserID)
+		profile.RemoteUID = "reader"
+		require.True(t, d.FindAuthIdentityByRemoteUID("discord", profile.RemoteUID).IsEmpty())
+		second, err := auth.RegisterSocialUser(d, profile)
+		require.NoError(t, err)
+		require.NotEqual(t, first.UserID, second.UserID)
+		require.Equal(t, first.ID, d.FindAuthIdentityByRemoteUID("discord", "Reader").ID)
+		require.Equal(t, second.ID, d.FindAuthIdentityByRemoteUID("discord", "reader").ID)
 	})
 
 	t.Run("guest ownership and notification updates", func(t *testing.T) {
@@ -327,6 +377,7 @@ func TestDatabaseCompatibility(t *testing.T) {
 		require.NoError(t, err)
 		d.SetCache(dao.NewCacheAdaptor(cached))
 		t.Cleanup(func() { d.SetCache(nil); cached.Close() })
+		app.Conf().Auth.Email.Enabled = true
 		handler.AuthMergeApply(app, router)
 		source, err := d.NewUser("Old profile", "merge@example.org", "")
 		require.NoError(t, err)
@@ -335,9 +386,22 @@ func TestDatabaseCompatibility(t *testing.T) {
 		comment := entity.Comment{Content: "Moved comment", UserID: source.ID, SiteName: site.Name, PageKey: page.Key}
 		require.NoError(t, d.CreateComment(&comment))
 		require.Equal(t, source.ID, d.FindComment(comment.ID).UserID)
-		token, err := common.LoginGetUserToken(source, app.Conf().AppKey, 60)
+		token, err := common.LoginGetUserToken(target, app.Conf().AppKey, 60)
 		require.NoError(t, err)
-		flowRequest(t, router, http.MethodPost, "/auth/merge", handler.RequestAuthDataMergeApply{UserName: target.Name}, token, http.StatusOK)
+		flowRequest(t, router, http.MethodPost, "/auth/merge", mergeRequest(t, d, target), token, http.StatusOK)
 		require.Equal(t, target.ID, d.FindComment(comment.ID).UserID)
+
+		// Repeat the claim with administrator reauthentication under this dialect and table prefix.
+		admin.Password = "compat-admin-password"
+		require.NoError(t, d.UpdateUser(&admin))
+		guest, err := d.NewUser("Admin guest", admin.Email, "")
+		require.NoError(t, err)
+		signedUser, err := d.NewUser("Signed author", admin.Email, "")
+		require.NoError(t, err)
+		signed := entity.Comment{UserID: signedUser.ID, IsVerified: true, Content: "Signed comment"}
+		require.NoError(t, d.CreateComment(&signed))
+		flowRequest(t, router, http.MethodPost, "/auth/merge", handler.RequestAuthDataMergeApply{UserName: admin.Name, Password: admin.Password}, adminToken, http.StatusOK)
+		require.True(t, d.FindUserByID(guest.ID).IsEmpty())
+		require.Equal(t, signedUser.ID, d.FindComment(signed.ID).UserID)
 	})
 }

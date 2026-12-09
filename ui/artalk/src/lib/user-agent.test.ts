@@ -64,7 +64,10 @@ describe('User-Agent client hints', () => {
     const createComment = vi.fn().mockResolvedValue({ data: comment })
     const user = { name: 'Test', email: 'test@example.com', link: '', token: '' }
     const kit = {
-      useUser: () => ({ getData: () => user, update: (p: Partial<typeof user>) => Object.assign(user, p) }),
+      useUser: () => ({
+        getData: () => user,
+        update: (p: Partial<typeof user>) => Object.assign(user, p),
+      }),
       useUI: () => ({ $link: { value: user.link } }),
       useConf: () => ({ pageKey: '/', pageTitle: 'Test page', site: 'Test site' }),
       useEditor: () => ({ getContentFinal: () => 'Hello' }),

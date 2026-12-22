@@ -101,7 +101,8 @@ jobs:
         run: pnpm -F artalk test:attw
 
       - name: Upload coverage to Codecov
-        if: ${{ matrix.quality && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        # This instance has no CODECOV_TOKEN; tokenless upload fails the quality job.
+        if: ${{ matrix.quality && secrets.CODECOV_TOKEN != '' && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           flags: artalk

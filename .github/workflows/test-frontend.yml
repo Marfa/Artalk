@@ -47,6 +47,9 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env:
+      # actionlint forbids secrets in `if`; map the token so the upload can skip when unset.
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
     steps:
       - if: matrix.os == 'windows-latest'
@@ -102,7 +105,7 @@ jobs:
 
       - name: Upload coverage to Codecov
         # This instance has no CODECOV_TOKEN; tokenless upload fails the quality job.
-        if: ${{ matrix.quality && secrets.CODECOV_TOKEN != '' && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        if: ${{ matrix.quality && env.CODECOV_TOKEN != '' && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           flags: artalk
